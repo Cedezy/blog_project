@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2 style="color: var(--primary-color);">
+                <i class="fas fa-comments"></i> Manage Comments
+            </h2>
+        </div>
+        <div class="col-md-4 text-md-end">
+            <a href="{{ url_for('admin.admin_dashboard') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left"></i> Back to Dashboard
+            </a>
+        </div>
+    </div>
+
+    {% if comments.items %}
+        <div class="card" style="border: none; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); border-radius: 10px;">
+            <div class="card-body">
+                {% for comment in comments.items %}
+                    <div style="padding: 20px; border-bottom: 1px solid #eee;">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div style="flex: 1;">
+                                <div class="d-flex align-items-center mb-2">
+                             {% set ca = comment.author.avatar or 'default.jpg' %}
+                             {% if '/' in ca %}
+                                <img src="{{ url_for('static', filename='uploads/' ~ ca) }}" alt="{{ comment.author.username }}" 
+                                    style="width: 35px; height: 35px; border-radius: 50%; object-fit: cover; margin-right: 10px;">
+                             {% else %}
+                                <img src="{{ url_for('static', filename='uploads/avatars/' ~ ca) }}" alt="{{ comment.author.username }}" 
+                                    style="width: 35px; height: 35px; border-radius: 50%; object-fit: cover; margin-right: 10px;">
+                             {% endif %}
+                                    <div>
+                                        <strong>{{ comment.author.username }}</strong>
+                                        <br>
+                                        <small style="color: #999;">{{ comment.created_at.strftime('%B %d, %Y at %I:%M %p') }}</small>
+                                    </div>
+                                </div>
+                                <p style="color: #666; margin: 10px 0;">
+                                    On post: <a href="{{ url_for('post.view_post', slug=comment.post.slug) }}" style="color: var(--accent-color); text-decoration: none;">
+                                        <strong>{{ comment.post.title[:50] }}</strong>
+                                    </a>
+                                </p>
+                                <p style="color: #444; margin: 10px 0; padding: 10px; background-color: #f8f9fa; border-radius: 5px;">
+                                    {{ comment.content }}
+                                </p>
+                            </div>
+                            <div style="margin-left: 15px;">
+                                <form method="POST" action="{{ url_for('admin.delete_admin_comment', comment_id=comment.id) }}" style="display: inline;" onsubmit="return confirm('Delete this comment?');">
+                                    <button type="submit" class="btn btn-sm btn-danger">
+                                        <i class="fas fa-trash"></i> Delete
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        {% if comments.pages > 1 %}
+            <nav style="margin-top: 30px;">
+                <ul class="pagination justify-content-center">
+                    {% if comments.has_prev %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('admin.manage_comments', page=comments.prev_num) }}">Previous</a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link">Previous</span>
+                        </li>
+                    {% endif %}
+
+                    {% for page_num in comments.iter_pages() %}
+                        {% if page_num %}
+                            {% if page_num == comments.page %}
+                                <li class="page-item active">
+                                    <span class="page-link">{{ page_num }}</span>
+                                </li>
+                            {% else %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('admin.manage_comments', page=page_num) }}">{{ page_num }}</a>
+                                </li>
+                            {% endif %}
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if comments.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('admin.manage_comments', page=comments.next_num) }}">Next</a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link">Next</span>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        {% endif %}
+    {% else %}
+        <div class="alert alert-info">No comments found.</div>
+    {% endif %}
+</div>
+{% endblock %}

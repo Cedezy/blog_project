@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <h2 style="color: var(--primary-color); margin-bottom: 30px;">
+        <i class="fas fa-folder-open"></i> {{ category.name }}
+    </h2>
+    
+    {% if category.description %}
+        <p style="color: #666; margin-bottom: 30px; font-size: 1.05rem;">
+            {{ category.description }}
+        </p>
+    {% endif %}
+
+    <div class="row">
+        <div class="col-lg-8">
+            {% if posts.items %}
+                {% for post in posts.items %}
+                    <div class="post-card">
+                        <img src="/static/uploads/{{ post.featured_image }}" alt="{{ post.title }}" class="post-card-img-top">
+                        <div class="post-card-body">
+                            <a href="{{ url_for('post.view_post', slug=post.slug) }}" style="text-decoration: none;">
+                                <h5 class="post-card-title">{{ post.title }}</h5>
+                            </a>
+                            <p class="post-card-text">{{ post.get_summary() }}</p>
+                            <div class="post-meta">
+                                <i class="fas fa-user"></i> {{ post.author.username }}
+                                <i class="fas fa-calendar"></i> {{ post.created_at.strftime('%B %d, %Y') }}
+                                <i class="fas fa-eye"></i> {{ post.views }} views
+                                <i class="fas fa-comments"></i> {{ post.comments.count() }} comments
+                            </div>
+                            <a href="{{ url_for('post.view_post', slug=post.slug) }}" class="btn btn-sm btn-primary mt-3">
+                                Read More <i class="fas fa-arrow-right"></i>
+                            </a>
+                        </div>
+                    </div>
+                {% endfor %}
+
+                {% if posts.pages > 1 %}
+                    <nav>
+                        <ul class="pagination justify-content-center">
+                            {% if posts.has_prev %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('main.category', slug=category.slug, page=posts.prev_num) }}">Previous</a>
+                                </li>
+                            {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link">Previous</span>
+                                </li>
+                            {% endif %}
+
+                            {% for page_num in posts.iter_pages() %}
+                                {% if page_num %}
+                                    {% if page_num == posts.page %}
+                                        <li class="page-item active">
+                                            <span class="page-link">{{ page_num }}</span>
+                                        </li>
+                                    {% else %}
+                                        <li class="page-item">
+                                            <a class="page-link" href="{{ url_for('main.category', slug=category.slug, page=page_num) }}">{{ page_num }}</a>
+                                        </li>
+                                    {% endif %}
+                                {% endif %}
+                            {% endfor %}
+
+                            {% if posts.has_next %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('main.category', slug=category.slug, page=posts.next_num) }}">Next</a>
+                                </li>
+                            {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link">Next</span>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                {% endif %}
+            {% else %}
+                <div class="alert alert-info" role="alert">
+                    <i class="fas fa-info-circle"></i> No posts in this category yet.
+                </div>
+            {% endif %}
+        </div>
+
+       
+    </div>
+</div>
+{% endblock %}

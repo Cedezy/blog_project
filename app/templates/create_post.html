@@ -1,0 +1,308 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2 style="color: var(--primary-color);">
+                <i class="fas fa-file-alt"></i> Create New Post
+            </h2>
+        </div>
+        <div class="col-md-4 text-md-end">
+            <a href="{{ url_for('main.my_posts') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left"></i> Back to My Posts
+            </a>
+        </div>
+    </div>
+
+    <div class="card" style="border: none; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); border-radius: 10px;">
+        <div class="card-body p-5">
+            <form method="POST" enctype="multipart/form-data" id="post-form">
+                {{ form.hidden_tag() }}
+                {% if form.errors %}
+                <div class="alert alert-danger" id="server-errors">
+                    <ul class="mb-0">
+                    {% for field, errors in form.errors.items() %}
+                        {% for error in errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                <!-- Title -->
+                <div class="form-group mb-4">
+                    {{ form.title.label(class="form-label") }}
+                    {% if form.title.errors %}
+                        {{ form.title(class="form-control is-invalid", placeholder="Enter post title...", id="title-field") }}
+                        <div class="invalid-feedback d-block" id="title-server-error">
+                            {% for error in form.title.errors %}
+                                <i class="fas fa-exclamation-circle"></i> {{ error }}<br>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        {{ form.title(class="form-control", placeholder="Enter post title...", id="title-field") }}
+                        <div class="invalid-feedback d-block" id="title-client-error" style="display:none"></div>
+                        <small class="form-text text-muted">5-200 characters</small>
+                    {% endif %}
+                </div>
+
+                <!-- Category -->
+                <div class="form-group mb-4">
+                    {{ form.category.label(class="form-label") }}
+                    {% if form.category.errors %}
+                        {{ form.category(class="form-select is-invalid", id="category-field") }}
+                        <div class="invalid-feedback d-block" id="category-server-error">
+                            {% for error in form.category.errors %}
+                                <i class="fas fa-exclamation-circle"></i> {{ error }}<br>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        {{ form.category(class="form-select", id="category-field") }}
+                        <div class="invalid-feedback d-block" id="category-client-error" style="display:none"></div>
+                    {% endif %}
+                </div>
+
+                <!-- Excerpt -->
+                <div class="form-group mb-4">
+                    {{ form.excerpt.label(class="form-label") }}
+                    {{ form.excerpt(class="form-control", rows="2", placeholder="Brief summary of the post...") }}
+                    <small class="form-text text-muted">Maximum 500 characters. If left empty, first 150 characters of content will be used.</small>
+                </div>
+
+                <!-- Featured Image -->
+                <div class="form-group mb-4">
+                    {{ form.featured_image.label(class="form-label") }}
+                    <div class="input-group">
+                        {{ form.featured_image(class="form-control") }}
+                    </div>
+                    <small class="form-text text-muted">Recommended size: 1200x600px. Formats: jpg, jpeg, png, gif, webp</small>
+                    {% if form.featured_image.errors %}
+                        <div class="text-danger">
+                            {% for error in form.featured_image.errors %}
+                                <i class="fas fa-exclamation-circle"></i> {{ error }}<br>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Content -->
+                <div class="form-group mb-4">
+                    {{ form.content.label(class="form-label") }}
+                    {# Hidden textarea without HTML5 validation attrs (validation done via client-side JS and server-side WTForms) #}
+                    {% if form.content.errors %}
+                        <textarea class="d-none is-invalid" id="content-input" name="content"></textarea>
+                        <div class="invalid-feedback d-block" id="content-server-error">
+                            {% for error in form.content.errors %}
+                                <i class="fas fa-exclamation-circle"></i> {{ error }}<br>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <textarea class="d-none" id="content-input" name="content"></textarea>
+                        <div class="invalid-feedback d-block" id="content-client-error" style="display:none"></div>
+                    {% endif %}
+
+                    <!-- Quill editor container -->
+                    <div id="quill-editor" style="height: 320px; background: white; border-radius: 6px;">{{ post.content|safe if post else '' }}</div>
+                    <small class="form-text text-muted">Minimum 50 characters. Use the editor toolbar to format text, insert links, code blocks, and images.</small>
+                </div>
+
+                <!-- Publishing Options -->
+                <div class="form-group mb-4">
+                    <div class="form-check">
+                        {{ form.is_published(class="form-check-input") }}
+                        {{ form.is_published.label(class="form-check-label") }}
+                    </div>
+                    <small class="form-text text-muted">Unchecked = Draft (only visible to you). Checked = Publish immediately.</small>
+                </div>
+
+                <hr style="margin: 30px 0;">
+
+                <!-- Submit Buttons -->
+                <div class="row">
+                    <div class="col-md-6">
+                        {{ form.submit(class="btn btn-primary w-100 btn-lg") }}
+                    </div>
+                    <div class="col-md-6">
+                        <a href="{{ url_for('main.index') }}" class="btn btn-outline-secondary w-100 btn-lg">Cancel</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+ 
+<!-- Quill + Image Preview Scripts -->
+<link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+<script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
+<script>
+    // Initialize Quill editor
+    const quill = new Quill('#quill-editor', {
+        theme: 'snow',
+        placeholder: 'Write your post content here...',
+        modules: {
+            toolbar: [
+                [{ 'header': [1, 2, 3, false] }],
+                ['bold', 'italic', 'underline', 'strike'],
+                ['blockquote', 'code-block'],
+                [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                ['link', 'image', 'video'],
+                [{ 'align': [] }],
+                ['clean']
+            ]
+        }
+    });
+
+    // URL for image uploads
+    const uploadUrl = "{{ url_for('main.upload_image') }}";
+
+    // Populate quill editor with initial content if hidden textarea has value
+    const contentInput = document.getElementById('content-input');
+    if (contentInput && contentInput.value.trim()) {
+        quill.root.innerHTML = contentInput.value;
+    }
+
+    // On form submit, copy HTML from quill to hidden textarea
+    document.getElementById('post-form').addEventListener('submit', function(e) {
+        const titleField = document.querySelector('input[name="title"]');
+        const categoryField = document.querySelector('select[name="category"]');
+
+        // Sync quill content to textarea
+        contentInput.value = quill.root.innerHTML.trim();
+
+        console.log('=== Form Submission Debug ===');
+        console.log('Title:', titleField.value);
+        console.log('Category:', categoryField.value);
+        console.log('Content length:', contentInput.value.length);
+        console.log('Content preview:', contentInput.value.substring(0, 100));
+
+        // Clear previous client-side errors
+        function clearClientErrors() {
+            const els = ['title-client-error','category-client-error','content-client-error','server-errors'];
+            els.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) { el.style.display = 'none'; el.textContent = ''; }
+            });
+            // remove invalid class markers
+            const fields = [document.getElementById('title-field'), document.getElementById('category-field')];
+            fields.forEach(f => { if (f) f.classList.remove('is-invalid'); });
+        }
+
+        function showFieldError(fieldId, msg) {
+            const field = document.getElementById(fieldId);
+            const errEl = document.getElementById(fieldId === 'title-field' ? 'title-client-error' : fieldId === 'category-field' ? 'category-client-error' : 'content-client-error');
+            if (field) field.classList.add('is-invalid');
+            if (errEl) { errEl.style.display = 'block'; errEl.innerHTML = '<i class="fas fa-exclamation-circle"></i> ' + msg; }
+        }
+
+        clearClientErrors();
+
+        // Basic client-side validation before submit
+        if (!titleField.value.trim()) {
+            console.error('Validation failed: No title');
+            showFieldError('title-field', 'Please enter a post title');
+            e.preventDefault();
+            return false;
+        }
+
+        if (contentInput.value.length < 50) {
+            console.error('Validation failed: Content too short (' + contentInput.value.length + ' chars)');
+            showFieldError('content-field', 'Post content must be at least 50 characters. Current: ' + contentInput.value.length + ' characters.');
+            e.preventDefault();
+            return false;
+        }
+
+        if (categoryField.value === '0' || categoryField.value === '' || !categoryField.value) {
+            console.error('Validation failed: No category selected. Value:', categoryField.value);
+            showFieldError('category-field', 'Please select a category');
+            e.preventDefault();
+            return false;
+        }
+
+        console.log('=== All validations passed, submitting form ===');
+        return true;
+    });
+
+    // Image upload handler for Quill editor
+    const toolbar = quill.getModule('toolbar');
+    toolbar.addHandler('image', () => {
+        const input = document.createElement('input');
+        input.setAttribute('type', 'file');
+        input.setAttribute('accept', 'image/*');
+        input.click();
+
+        input.onchange = async () => {
+            const file = input.files[0];
+            if (!file) return;
+
+            // Insert placeholder image (optional)
+            const range = quill.getSelection(true);
+            quill.insertEmbed(range.index, 'image', '/static/uploads/posts/placeholder-loading.gif');
+
+            const formData = new FormData();
+            formData.append('image', file);
+
+            try {
+                const res = await fetch(uploadUrl, {
+                    method: 'POST',
+                    body: formData,
+                    credentials: 'same-origin'
+                });
+                const data = await res.json();
+                if (data && data.success && data.url) {
+                    // Remove placeholder and insert real image
+                    quill.deleteText(range.index, 1);
+                    quill.insertEmbed(range.index, 'image', data.url);
+                    quill.setSelection(range.index + 1);
+                } else {
+                    alert('Image upload failed: ' + (data.error || 'Unknown error'));
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Image upload failed.');
+            }
+        };
+    });
+
+    // Featured image preview + drag & drop
+    const fileInput = document.querySelector('input[type=file][name="featured_image"]');
+    if (fileInput) {
+        const preview = document.createElement('img');
+        preview.style.maxWidth = '100%';
+        preview.style.marginTop = '10px';
+        preview.style.borderRadius = '8px';
+        fileInput.parentNode.appendChild(preview);
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(ev) { preview.src = ev.target.result; };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Drag & drop onto label area
+        const inputWrapper = fileInput.closest('.form-group');
+        inputWrapper.addEventListener('dragover', (e) => { e.preventDefault(); inputWrapper.classList.add('border', 'border-primary'); });
+        inputWrapper.addEventListener('dragleave', () => { inputWrapper.classList.remove('border', 'border-primary'); });
+        inputWrapper.addEventListener('drop', (e) => {
+            e.preventDefault();
+            inputWrapper.classList.remove('border', 'border-primary');
+            const dt = e.dataTransfer;
+            if (dt && dt.files && dt.files.length) {
+                fileInput.files = dt.files;
+                const evt = new Event('change', { bubbles: true });
+                fileInput.dispatchEvent(evt);
+            }
+        });
+    }
+</script>
+
+<style>
+    .form-group small { display: block; margin-top: 5px; }
+    /* Visual hint for drag-drop */
+    .form-group.dragover { border: 2px dashed #0d6efd; }
+</style>
+{% endblock %}

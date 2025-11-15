@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <!-- Article Content -->
+        <div class="col-lg-8">
+            <!-- Post Header -->
+            <article>
+                <div style="margin-bottom: 30px;">
+                    <img src="/static/uploads/{{ post.featured_image }}" alt="{{ post.title }}" style="width: 100%; border-radius: 10px; margin-bottom: 20px;">
+                    
+                    <span class="badge badge-category">{{ post.category.name }}</span>
+                    
+                    <h1 style="margin-top: 15px; color: var(--primary-color);">{{ post.title }}</h1>
+                    
+                    <div class="post-meta" style="margin-top: 20px; font-size: 0.95rem;">
+                        <div class="d-flex align-items-center justify-content-between flex-wrap">
+                            <div>
+                                <i class="fas fa-user"></i> 
+                                <strong>{{ post.author.username }}</strong>
+                                <span style="margin: 0 10px;">|</span>
+                                <i class="fas fa-calendar"></i> 
+                                {{ post.created_at.strftime('%B %d, %Y') }}
+                            </div>
+                            <div>
+                                <i class="fas fa-eye"></i> {{ post.views }} views
+                                <span style="margin: 0 10px;">|</span>
+                                <i class="fas fa-comments"></i> {{ post.comments.count() }} comments
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Edit/Delete Options for Author -->
+                    {% if current_user.is_authenticated and (current_user == post.author or current_user.is_admin) %}
+                        <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #eee;">
+                            <a href="{{ url_for('main.edit_post', post_id=post.id) }}" class="btn btn-sm btn-primary">
+                                <i class="fas fa-edit"></i> Edit
+                            </a>
+                            <form method="POST" action="{{ url_for('main.delete_user_post', post_id=post.id) }}" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete this post?');">
+                                <button type="submit" class="btn btn-sm btn-danger">
+                                    <i class="fas fa-trash"></i> Delete
+                                </button>
+                            </form>
+                        </div>
+                    {% endif %}
+                    
+                    <hr style="margin-top: 30px; margin-bottom: 30px;">
+                </div>
+                
+                <!-- Post Content -->
+                <div style="line-height: 1.8; color: #444; font-size: 1.05rem; margin-bottom: 40px;">
+                    {{ post.content }}
+                </div>
+                
+                <hr style="margin-top: 40px; margin-bottom: 40px;">
+            </article>
+
+            <!-- Author Info -->
+            <div style="background-color: #f8f9fa; padding: 20px; border-radius: 10px; margin-bottom: 40px;">
+                <div class="d-flex align-items-center">
+                {# Resolve avatar path whether DB stores 'avatars/...' or just filename #}
+                {% set a = post.author.avatar or 'default.jpg' %}
+                {% if '/' in a %}
+                    <img src="{{ url_for('static', filename='uploads/' ~ a) }}" alt="{{ post.author.username }}" 
+                        style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover; margin-right: 20px; border: 3px solid var(--accent-color);">
+                {% else %}
+                    <img src="{{ url_for('static', filename='uploads/avatars/' ~ a) }}" alt="{{ post.author.username }}" 
+                        style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover; margin-right: 20px; border: 3px solid var(--accent-color);">
+                {% endif %}
+                    <div>
+                        <h5 style="margin: 0; color: var(--primary-color);">{{ post.author.username }}</h5>
+                        <p style="margin: 5px 0; color: #666;">{{ post.author.bio or 'Tech enthusiast and blogger' }}</p>
+                        <small style="color: #999;">
+                            Member since {{ post.author.created_at.strftime('%B %Y') }}
+                        </small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Comments Section -->
+            <div style="margin-bottom: 40px;">
+                <h3 style="color: var(--primary-color); margin-bottom: 25px;">
+                    <i class="fas fa-comments"></i> Comments ({{ post.comments.count() }})
+                </h3>
+
+                <!-- Add Comment Form -->
+                {% if current_user.is_authenticated %}
+                    <div style="background-color: #f8f9fa; padding: 20px; border-radius: 10px; margin-bottom: 30px;">
+                        <h5 style="color: var(--primary-color); margin-bottom: 15px;">Leave a Comment</h5>
+                        <form method="POST" action="{{ url_for('post.add_comment', post_id=post.id) }}">
+                            {{ comment_form.hidden_tag() }}
+                            <div class="form-group">
+                                {{ comment_form.content(class="form-control", rows="4", placeholder="Share your thoughts...") }}
+                                {% if comment_form.content.errors %}
+                                    <small class="text-danger">
+                                        {% for error in comment_form.content.errors %}
+                                            {{ error }}
+                                        {% endfor %}
+                                    </small>
+                                {% endif %}
+                            </div>
+                            {{ comment_form.submit(class="btn btn-primary mt-2") }}
+                        </form>
+                    </div>
+                {% else %}
+                    <div class="alert alert-info">
+                        <a href="{{ url_for('auth.login') }}">Log in</a> to leave a comment.
+                    </div>
+                {% endif %}
+
+                <!-- Comments List -->
+                {% if comments.items %}
+                    <div>
+                        {% for comment in comments.items %}
+                            <div style="padding: 20px; border: 1px solid #eee; border-radius: 8px; margin-bottom: 15px;">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="d-flex align-items-start" style="flex: 1;">
+                                {% set ca = comment.author.avatar or 'default.jpg' %}
+                                {% if '/' in ca %}
+                                    <img src="{{ url_for('static', filename='uploads/' ~ ca) }}" alt="{{ comment.author.username }}" 
+                                        style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; margin-right: 15px;">
+                                {% else %}
+                                    <img src="{{ url_for('static', filename='uploads/avatars/' ~ ca) }}" alt="{{ comment.author.username }}" 
+                                        style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; margin-right: 15px;">
+                                {% endif %}
+                                        <div style="flex: 1;">
+                                            <h6 style="margin: 0; color: var(--primary-color);">{{ comment.author.username }}</h6>
+                                            <small style="color: #999;">{{ comment.created_at.strftime('%B %d, %Y at %I:%M %p') }}</small>
+                                        </div>
+                                    </div>
+                                    {% if current_user.is_authenticated and (current_user == comment.author or current_user.is_admin) %}
+                                        <form method="POST" action="{{ url_for('post.delete_comment', post_id=post.id, comment_id=comment.id) }}" style="display: inline;">
+                                            <button type="submit" class="btn btn-sm btn-danger" title="Delete comment" onclick="return confirm('Delete this comment?');">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                                <p style="margin-top: 10px; color: #444;">{{ comment.content }}</p>
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Comments Pagination -->
+                    {% if comments.pages > 1 %}
+                        <nav style="margin-top: 20px;">
+                            <ul class="pagination justify-content-center">
+                                {% if comments.has_prev %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="{{ url_for('post.view_post', slug=post.slug, page=comments.prev_num) }}">Previous</a>
+                                    </li>
+                                {% else %}
+                                    <li class="page-item disabled">
+                                        <span class="page-link">Previous</span>
+                                    </li>
+                                {% endif %}
+
+                                {% for page_num in comments.iter_pages() %}
+                                    {% if page_num %}
+                                        {% if page_num == comments.page %}
+                                            <li class="page-item active">
+                                                <span class="page-link">{{ page_num }}</span>
+                                            </li>
+                                        {% else %}
+                                            <li class="page-item">
+                                                <a class="page-link" href="{{ url_for('post.view_post', slug=post.slug, page=page_num) }}">{{ page_num }}</a>
+                                            </li>
+                                        {% endif %}
+                                    {% endif %}
+                                {% endfor %}
+
+                                {% if comments.has_next %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="{{ url_for('post.view_post', slug=post.slug, page=comments.next_num) }}">Next</a>
+                                    </li>
+                                {% else %}
+                                    <li class="page-item disabled">
+                                        <span class="page-link">Next</span>
+                                    </li>
+                                {% endif %}
+                            </ul>
+                        </nav>
+                    {% endif %}
+                {% else %}
+                    <p class="text-muted">No comments yet. Be the first to comment!</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- About Author -->
+            <div class="sidebar mb-4">
+                <h5 class="sidebar-title">About the Author</h5>
+                <div class="text-center">
+                {% set a2 = post.author.avatar or 'default.jpg' %}
+                {% if '/' in a2 %}
+                    <img src="{{ url_for('static', filename='uploads/' ~ a2) }}" alt="{{ post.author.username }}" 
+                        style="width: 100px; height: 100px; border-radius: 50%; object-fit: cover; border: 3px solid var(--accent-color); margin-bottom: 10px;">
+                {% else %}
+                    <img src="{{ url_for('static', filename='uploads/avatars/' ~ a2) }}" alt="{{ post.author.username }}" 
+                        style="width: 100px; height: 100px; border-radius: 50%; object-fit: cover; border: 3px solid var(--accent-color); margin-bottom: 10px;">
+                {% endif %}
+                    <h6 style="color: var(--primary-color);">{{ post.author.username }}</h6>
+                    <p style="color: #666; font-size: 0.9rem;">{{ post.author.bio or 'Tech enthusiast and blogger' }}</p>
+                </div>
+            </div>
+
+            <!-- Table of Contents / Navigation -->
+            <div class="sidebar mb-4">
+                <h5 class="sidebar-title">Article Info</h5>
+                <ul style="list-style: none; padding: 0;">
+                    <li style="padding: 8px 0; border-bottom: 1px solid #eee;">
+                        <i class="fas fa-folder" style="color: var(--accent-color);"></i>
+                        <strong>Category:</strong> {{ post.category.name }}
+                    </li>
+                    <li style="padding: 8px 0; border-bottom: 1px solid #eee;">
+                        <i class="fas fa-eye" style="color: var(--accent-color);"></i>
+                        <strong>Views:</strong> {{ post.views }}
+                    </li>
+                    <li style="padding: 8px 0; border-bottom: 1px solid #eee;">
+                        <i class="fas fa-comments" style="color: var(--accent-color);"></i>
+                        <strong>Comments:</strong> {{ post.comments.count() }}
+                    </li>
+                    <li style="padding: 8px 0;">
+                        <i class="fas fa-calendar" style="color: var(--accent-color);"></i>
+                        <strong>Published:</strong> {{ post.created_at.strftime('%B %d, %Y') }}
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Related Posts -->
+            <div class="sidebar">
+                <h5 class="sidebar-title">More from {{ post.category.name }}</h5>
+                <div class="recent-posts">
+                    {# Build a list of published related posts (exclude current) and show up to 3 #}
+                    {% set related_list = post.category.posts | selectattr('is_published') | rejectattr('id', 'equalto', post.id) | sort(attribute='created_at', reverse=True) %}
+                    {% if related_list %}
+                        {% for related in related_list[:3] %}
+                            <a href="{{ url_for('post.view_post', slug=related.slug) }}">
+                                <strong>{{ related.title[:30] }}{% if related.title|length > 30 %}...{% endif %}</strong>
+                                <small style="display: block; color: #999;">{{ related.created_at.strftime('%b %d, %Y') }}</small>
+                            </a>
+                        {% endfor %}
+                    {% else %}
+                        <p style="color: #999; font-size: 0.9rem;">No related posts yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
